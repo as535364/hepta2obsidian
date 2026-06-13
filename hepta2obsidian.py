@@ -16,6 +16,7 @@ from h2o.report import Report
 from h2o.notes import convert_folder
 from h2o.attachments import find_binaries, register_attachments, copy_attachments
 from h2o.canvasbuild import build_canvases
+from h2o.matching import match_titles_to_files
 
 # source md folder -> vault destination folder
 FOLDER_OF_TYPE = [
@@ -31,7 +32,20 @@ def _md_files(md_root, folder):
     return sorted(fn for fn in os.listdir(fdir) if fn.endswith(".md"))
 
 
-def _note_entries(md_root, promoted, skip_insights):
+def _excluded_card_files(model, md_root):
+    """Card Library .md files that belong to trashed cards (live claims first,
+    trashed claims leftovers) — these must NOT be emitted as notes (SPEC §7,§I)."""
+    files = _md_files(md_root, "Card Library")
+    live = sorted((cid, c.get("title") or "")
+                  for cid, c in model.cards.items() if not c.get("isTrashed"))
+    trashed = sorted((cid, c.get("title") or "")
+                     for cid, c in model.cards.items() if c.get("isTrashed"))
+    _, leftover = match_titles_to_files(live, files)
+    trashed_claim, _ = match_titles_to_files(trashed, leftover)
+    return set(trashed_claim.values())
+
+
+def _note_entries(md_root, promoted, skip_insights, excluded):
     """(key, stem) for every .md that will be emitted as a note, deterministically."""
     entries = []
     for folder in MD_FOLDERS:
@@ -40,6 +54,8 @@ def _note_entries(md_root, promoted, skip_insights):
         if folder == "Insight" and skip_insights:
             continue
         for fn in _md_files(md_root, folder):
+            if folder == "Card Library" and fn in excluded:
+                continue
             key = nfc(f"{folder}/{fn}")
             if folder == "Text Element" and key not in promoted:
                 continue
@@ -58,9 +74,12 @@ def run(args):
     promoted = {nfc(f"Text Element/{fn}") for fn in _md_files(md_root, "Text Element")
                 if nfc(f"Text Element/{fn}") in targets}
 
+    # Compute Card Library files claimed by trashed cards (SPEC §7,§I)
+    excluded = _excluded_card_files(model, md_root)
+
     # P2 global rename map: notes (md namespace) + attachments (attach namespace)
     rename_map = RenameMap()
-    for key, stem in sorted(_note_entries(md_root, promoted, args.skip_insights)):
+    for key, stem in sorted(_note_entries(md_root, promoted, args.skip_insights, excluded)):
         rename_map.register("md", key, stem)
     bins = find_binaries(md_root)
     register_attachments(bins, md_root, rename_map)
@@ -72,6 +91,8 @@ def run(args):
         if folder == "Text Element":
             files = [fn for fn in _md_files(md_root, folder)
                      if nfc(f"{folder}/{fn}") in promoted]
+        elif folder == "Card Library":
+            files = [fn for fn in _md_files(md_root, folder) if fn not in excluded]
         else:
             files = _md_files(md_root, folder)
         n = convert_folder(md_root, folder, dest, files, rename_map, out_dir,

@@ -119,5 +119,26 @@ class TestSampleIdempotency(unittest.TestCase):
             shutil.rmtree(out, ignore_errors=True)
 
 
+class TestTrashedExclusion(unittest.TestCase):
+    def test_trashed_card_md_is_excluded(self):
+        backup = tempfile.mkdtemp()
+        out = tempfile.mkdtemp(); shutil.rmtree(out)
+        try:
+            write(backup, "Card Library/活卡.md", "# 活卡\n\nlive\n")
+            write(backup, "Card Library/廢卡.md", "# 廢卡\n\ntrashed\n")
+            data = {"cardList": [
+                {**BASE, "id": UUID(1), "title": "活卡", "content": pm("a"), "isTrashed": False},
+                {**BASE, "id": UUID(2), "title": "廢卡", "content": pm("b"), "isTrashed": True}]}
+            with open(os.path.join(backup, "All-Data.json"), "w", encoding="utf-8") as fh:
+                json.dump(data, fh, ensure_ascii=False)
+            self.assertEqual(hepta2obsidian.main([backup, "-o", out]), 0)
+            self.assertTrue(os.path.exists(os.path.join(out, "Notes", "活卡.md")))
+            self.assertFalse(os.path.exists(os.path.join(out, "Notes", "廢卡.md")),
+                             "trashed card must not be emitted")
+        finally:
+            shutil.rmtree(backup, ignore_errors=True)
+            shutil.rmtree(out, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()
