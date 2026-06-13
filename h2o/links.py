@@ -2,7 +2,7 @@
 Order: protect (frontmatter/code) -> embed pass -> md-link pass.
 Embeds ![[..]] are handled before [..](..) so generated [[..]] is never re-scanned."""
 import re
-from .names import resolve_link_target
+from .names import resolve_link_target, sanitize_filename
 
 _EMBED = re.compile(r"!\[\[([^\]]+?)\]\]")
 _MDLINK = re.compile(r"(?<!\!)\[((?:[^\[\]]|\\\[|\\\])*)\]\(([^)]+)\)")
@@ -16,7 +16,8 @@ def _unescape(s):
 def _alias_part(target_stem, text):
     """Return '' if text only differs from target by sanitization, else '|alias'."""
     clean = _unescape(text).strip()
-    if clean == target_stem or clean == target_stem + ".md":
+    base = clean[:-3] if clean.endswith(".md") else clean
+    if clean == target_stem or base == target_stem or sanitize_filename(base) == target_stem:
         return ""
     safe = clean.replace("|", "/").replace("[", "(").replace("]", ")")
     safe = safe.replace("#", " ").replace("^", " ")

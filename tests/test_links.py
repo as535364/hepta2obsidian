@@ -56,6 +56,16 @@ class TestRewriteBody(unittest.TestCase):
         out = self.rewrite("[gone.md](../Card%20Library/gone.md)")
         self.assertEqual(out, "gone.md")
 
+    def test_escaped_bracket_title_suppresses_alias(self):
+        from urllib.parse import quote
+        rm = RenameMap()
+        title = "[為你自己學 Rust] 切片"
+        rm.register("md", "Card Library/" + title + ".md", title)  # stem -> "為你自己學 Rust 切片"
+        target = "../Card%20Library/" + quote(title + ".md")
+        body = "[\\[為你自己學 Rust\\] 切片.md](" + target + ")"
+        out = rewrite_body(body, rm, "Journal")[0]
+        self.assertEqual(out, "[[為你自己學 Rust 切片]]")
+
 
 if __name__ == "__main__":
     unittest.main()
