@@ -1,10 +1,10 @@
 """Match JSON object titles to actual exported filenames (SPEC §7).
 Ordered strategies; each file claimed once; caller passes live objects first,
 then call again with trashed objects to claim leftovers (for exclusion)."""
-import re
 import unicodedata
 
 _ILLEGAL = set('\\/:*?"<>|#^[]')
+_MIN_TRUNC_BYTES = 100
 _FULL2HALF = {"：": ":", "，": ",", "？": "?", "（": "(", "）": ")",
               "！": "!", "｜": "|", "；": ";"}
 
@@ -55,7 +55,8 @@ def match_titles_to_files(objects, files):
         for stem, fn in sorted(available.items()):
             if fn in taken:
                 continue
-            if t.startswith(stem) and len(stem) >= 8:
+            if (t.startswith(stem) and len(t) > len(stem)
+                    and len(stem.encode("utf-8")) >= _MIN_TRUNC_BYTES):
                 pref = fn; break
         if pref:
             claimed[oid] = take(pref); continue

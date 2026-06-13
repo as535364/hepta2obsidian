@@ -31,6 +31,13 @@ class TestMatching(unittest.TestCase):
         self.assertNotIn("c", claimed)
         self.assertEqual(leftovers, ["other.md"])
 
+    def test_truncation_ignores_short_prefix(self):
+        # a short file stem that merely prefixes a longer, different title
+        # must NOT be claimed via the truncation strategy
+        claimed, leftovers = match_titles_to_files([("c", "abcdefghXYZ")], ["abcdefgh.md"])
+        self.assertNotIn("c", claimed)
+        self.assertEqual(leftovers, ["abcdefgh.md"])
+
 
 if __name__ == "__main__":
     unittest.main()
