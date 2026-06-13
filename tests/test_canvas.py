@@ -42,5 +42,40 @@ class TestCanvasHelpers(unittest.TestCase):
         self.assertNotIn("label", e)
 
 
+from h2o.canvas import build_canvas
+
+
+class _Node:
+    def __init__(self, mapping): self.m = mapping
+    def __call__(self, kind, oid): return self.m.get(oid)
+
+
+class TestBuildCanvas(unittest.TestCase):
+    def test_nodes_edges_groups(self):
+        wb = {"id": "WB"}
+        instances = {
+            "cardInstances": [
+                {"id": "I1", "whiteboardId": "WB", "cardId": "C1",
+                 "x": 0, "y": 0, "width": 400, "height": 300, "color": "white"}],
+            "textElements": [
+                {"id": "T1", "whiteboardId": "WB", "content": None,
+                 "x": 0, "y": 500, "width": 300, "height": 80, "color": "white"}],
+        }
+        sections = [{"id": "S1", "whiteboardId": "WB", "title": "G",
+                     "x": -50, "y": -50, "width": 900, "height": 700, "color": "green"}]
+        connections = []
+        resolve = _Node({"I1": "Notes/Card.md"})
+        cv = build_canvas(wb, instances, sections, connections,
+                          resolve_file=resolve, promoted=set(),
+                          render_text=lambda c: "floating")
+        types = [n["type"] for n in cv["nodes"]]
+        self.assertEqual(types[0], "group")
+        files = [n for n in cv["nodes"] if n["type"] == "file"]
+        self.assertEqual(files[0]["file"], "Notes/Card.md")
+        texts = [n for n in cv["nodes"] if n["type"] == "text"]
+        self.assertEqual(texts[0]["text"], "floating")
+        self.assertEqual(cv["edges"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
