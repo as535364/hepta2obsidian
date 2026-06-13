@@ -84,6 +84,19 @@ class TestRenameMap(unittest.TestCase):
         self.assertLessEqual(len(rm.name("k12").encode("utf-8")), 200)
 
 
+    def test_register_with_extension_dedupes_stem(self):
+        rm = RenameMap()
+        rm.register("attach", "Whiteboard/a-assets/img.png", "img", ext=".png")
+        rm.register("attach", "Card Library/b-assets/img.png", "img", ext=".png")
+        self.assertEqual(rm.name("Whiteboard/a-assets/img.png"), "img.png")
+        self.assertEqual(rm.name("Card Library/b-assets/img.png"), "img 1.png")
+
+    def test_register_default_no_extension(self):
+        rm = RenameMap()
+        rm.register("md", "k", "卡")
+        self.assertEqual(rm.name("k"), "卡")  # unchanged behavior, ext defaults to ""
+
+
 class TestResolveLinkTarget(unittest.TestCase):
     def test_urldecode_and_relative(self):
         key = resolve_link_target("Journal", "../Card%20Library/%E5%8D%A1.md")

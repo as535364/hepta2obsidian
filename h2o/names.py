@@ -50,21 +50,22 @@ class RenameMap:
         self._name = {}
         self._taken = {}
 
-    def register(self, namespace, key, desired):
+    def register(self, namespace, key, desired, ext=""):
         if key in self._name:
             return self._name[key]
         taken = self._taken.setdefault(namespace, set())
         base = sanitize_filename(desired)
-        candidate = base
+        stem = base
         i = 0
-        while candidate.casefold() in taken:
+        while (stem + ext).casefold() in taken:
             i += 1
             suffix = f" {i}"
-            room = _MAX_BYTES - len(suffix.encode("utf-8"))
-            candidate = byte_truncate(base, room) + suffix
-        taken.add(candidate.casefold())
-        self._name[key] = candidate
-        return candidate
+            room = _MAX_BYTES - len((suffix + ext).encode("utf-8"))
+            stem = byte_truncate(base, room) + suffix
+        full = stem + ext
+        taken.add(full.casefold())
+        self._name[key] = full
+        return full
 
     def name(self, key):
         return self._name.get(key)
