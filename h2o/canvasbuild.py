@@ -59,6 +59,8 @@ def build_canvases(model, rename_map, out_dir, report, dry_run=False):
     pdfI = _by_whiteboard(model.list("pdfCardInstances"))
     textI = _by_whiteboard(model.list("textElements"))
     mediaI = _by_whiteboard(model.list("mediaElements"))
+    webI = _by_whiteboard(model.list("webCardInstances"))
+    hlI = _by_whiteboard(model.list("highlightElementInstances"))
     secI = _by_whiteboard(model.list("sections"))
     conI = _by_whiteboard(model.list("connections"))
     nestedI = {}
@@ -72,11 +74,25 @@ def build_canvases(model, rename_map, out_dir, report, dry_run=False):
         cinsts = [i for i in sorted(cardI.get(wid, []), key=lambda x: x["id"])
                   if not model.is_trashed("card", i.get("cardId"))]
         nested = sorted(nestedI.get(wid, []), key=lambda x: x["id"])
+        webs = []
+        for inst in sorted(webI.get(wid, []), key=lambda x: x["id"]):
+            wc = model.web_cards.get(inst.get("cardId"))
+            inst2 = dict(inst)
+            inst2["url"] = wc.get("url") if wc else None
+            webs.append(inst2)
+        hls = []
+        for inst in sorted(hlI.get(wid, []), key=lambda x: x["id"]):
+            he = model.highlights.get(inst.get("highlightElementId"))
+            inst2 = dict(inst)
+            inst2["content"] = he.get("highlight") if he else None
+            hls.append(inst2)
         instances = {
             "cardInstances": cinsts,
             "pdfCardInstances": sorted(pdfI.get(wid, []), key=lambda x: x["id"]),
             "textElements": sorted(textI.get(wid, []), key=lambda x: x["id"]),
             "mediaElements": sorted(mediaI.get(wid, []), key=lambda x: x["id"]),
+            "webCardInstances": webs,
+            "highlightElementInstances": hls,
             "whiteboardInstances": nested,
         }
         sections = sorted(secI.get(wid, []), key=lambda x: x["id"])
