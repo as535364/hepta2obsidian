@@ -77,5 +77,26 @@ class TestBuildCanvas(unittest.TestCase):
         self.assertEqual(cv["edges"], [])
 
 
+    def test_webcard_and_highlight_instances(self):
+        wb = {"id": "WB"}
+        instances = {
+            "webCardInstances": [
+                {"id": "W1", "whiteboardId": "WB", "url": "https://e.com/p",
+                 "x": 0, "y": 0, "width": 300, "height": 200, "color": "white"},
+                {"id": "W2", "whiteboardId": "WB", "url": None,
+                 "x": 0, "y": 300, "width": 300, "height": 200, "color": "white"}],
+            "highlightElementInstances": [
+                {"id": "H1", "whiteboardId": "WB", "content": None,
+                 "x": 400, "y": 0, "width": 300, "height": 200, "color": "white"}],
+        }
+        cv = build_canvas(wb, instances, [], [], resolve_file=lambda k, i: None,
+                          promoted=set(), render_text=lambda c: "hl-text")
+        links = [n for n in cv["nodes"] if n["type"] == "link"]
+        self.assertEqual(links[0]["url"], "https://e.com/p")     # webcard with url
+        texts = [n for n in cv["nodes"] if n["type"] == "text"]
+        self.assertIn("[web]", [t["text"] for t in texts])        # webcard w/o url
+        self.assertIn("hl-text", [t["text"] for t in texts])      # highlight -> text fallback
+
+
 if __name__ == "__main__":
     unittest.main()

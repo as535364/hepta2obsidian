@@ -101,6 +101,18 @@ def build_canvas(wb, instances, sections, connections, resolve_file,
             add(inst, "link", url=inst["link"])
         else:
             add(inst, "text", text="[media]")
+    for inst in instances.get("webCardInstances", []):
+        url = inst.get("url")
+        if url:
+            add(inst, "link", url=url)
+        else:
+            add(inst, "text", text="[web]")
+    for inst in instances.get("highlightElementInstances", []):
+        path = resolve_file("highlight", inst["id"])
+        if path:
+            add(inst, "file", file=path)
+        else:
+            add(inst, "text", text=render_text(inst.get("content")))
     for inst in instances.get("whiteboardInstances", []):
         path = resolve_file("whiteboard", inst["id"])
         if path:
