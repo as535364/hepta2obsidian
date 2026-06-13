@@ -1,6 +1,9 @@
 """Note conversion helpers: frontmatter tag rewriting, H1 handling (SPEC §4.7,§6)."""
+import os
 import re
 from .tags import process_tags
+from .names import nfc
+from .links import rewrite_body
 
 _TAG_LINE = re.compile(r"^(\s*-\s+)(.*\S)\s*$")
 
@@ -62,3 +65,43 @@ def strip_title_heading(body, title):
                 rest.pop(0)
             return "\n".join(rest)
     return body
+
+
+def _read(path):
+    with open(path, encoding="utf-8-sig", errors="replace") as fh:
+        return fh.read()
+
+
+def _write(path, text, dry_run):
+    if dry_run:
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+
+
+def convert_folder(md_root, folder, dest, files, rename_map, out_dir,
+                   report, strip_title=False, dry_run=False):
+    """Convert each .md in `folder` to `out_dir/dest/<newname>.md`. Returns count."""
+    n = 0
+    for fn in sorted(files):
+        key = nfc(f"{folder}/{fn}")
+        newname = rename_map.name(key)
+        if newname is None:
+            continue
+        raw = _read(os.path.join(md_root, folder, fn))
+        fm, body = split_frontmatter(raw)
+        if fm is not None:
+            fm, recs, warns = rewrite_frontmatter_tags(fm)
+            report.add_tag_records(recs)
+            report.warn_tags(warns)
+        if strip_title:
+            body = strip_title_heading(body, fn[:-3])
+        new_body, counters = rewrite_body(body, rename_map, folder)
+        report.bump("links", counters["link"])
+        report.bump("embeds", counters["embed"])
+        report.bump("broken_links", counters["broken"])
+        text = (f"---\n{fm}\n---\n{new_body}" if fm is not None else new_body)
+        _write(os.path.join(out_dir, dest, newname + ".md"), text, dry_run)
+        n += 1
+    return n
