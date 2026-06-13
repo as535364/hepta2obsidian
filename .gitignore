@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# macOS
+.DS_Store
+._*
+
+# Generated converter output (vaults) and test fixtures/outputs
+*-vault/
+tests/edge-backup/
+tests/edge-vault/
+tests/sample-vault/
