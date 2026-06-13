@@ -15,6 +15,7 @@ from h2o.names import RenameMap, nfc
 from h2o.report import Report
 from h2o.notes import convert_folder
 from h2o.attachments import find_binaries, register_attachments, copy_attachments
+from h2o.canvasbuild import build_canvases
 
 # source md folder -> vault destination folder
 FOLDER_OF_TYPE = [
@@ -82,7 +83,8 @@ def run(args):
     report.bump("attachments", copy_attachments(bins, md_root, rename_map,
                                                  out_dir, args.dry_run))
 
-    # P6 canvas: wired in a later task.
+    # P6 canvas
+    build_canvases(model, rename_map, out_dir, report, args.dry_run)
 
     print(report.render())
     if args.verbose:
