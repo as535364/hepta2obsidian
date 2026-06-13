@@ -39,5 +39,20 @@ class TestMatching(unittest.TestCase):
         self.assertEqual(leftovers, ["abcdefgh.md"])
 
 
+    def test_slash_title_matches_exclamation_file(self):
+        # Heptabase exports '/' in a title as '!' in the on-disk filename
+        claimed, leftovers = match_titles_to_files(
+            [("c", "Process / Thread")], ["Process ! Thread.md"])
+        self.assertEqual(claimed["c"], "Process ! Thread.md")
+        self.assertEqual(leftovers, [])
+
+    def test_slash_title_excludes_trashed_via_leftover(self):
+        # live claims its file; a trashed '/'-title card claims the '!' leftover
+        files = ["活 ! 卡.md"]
+        live, _ = match_titles_to_files([("live", "別的")], files)  # no match -> leftover
+        claimed, leftovers = match_titles_to_files([("t", "活 / 卡")], files)
+        self.assertEqual(claimed["t"], "活 ! 卡.md")
+
+
 if __name__ == "__main__":
     unittest.main()

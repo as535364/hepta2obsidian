@@ -20,7 +20,7 @@ def _nfc(s):
 def _loose(s):
     s = _nfc(s)
     s = "".join(_FULL2HALF.get(c, c) for c in s)
-    s = "".join(c for c in s if c not in _ILLEGAL and not c.isspace())
+    s = "".join(c for c in s if c not in _ILLEGAL and c != "!" and not c.isspace())
     return s.casefold()
 
 
