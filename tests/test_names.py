@@ -71,11 +71,17 @@ class TestRenameMap(unittest.TestCase):
 
     def test_collision_suffix_respects_byte_cap(self):
         rm = RenameMap()
-        long = "超" * 70  # >200 bytes; sanitize caps base to 198 bytes (66 chars)
-        rm.register("md", "k1", long)
-        rm.register("md", "k2", long)  # collision -> suffix; must stay <= 200 bytes
+        base = "a" * 250  # sanitize caps to exactly 200 bytes
+        rm.register("md", "k1", base)
+        rm.register("md", "k2", base)  # old code: 200 + ' 1' = 202 bytes; must stay <= 200
+        self.assertEqual(len(rm.name("k1").encode("utf-8")), 200)
         self.assertLessEqual(len(rm.name("k2").encode("utf-8")), 200)
         self.assertTrue(rm.name("k2").endswith(" 1"))
+        # two-digit suffix (' 11' = 3 bytes) must also stay within the cap
+        for i in range(3, 13):
+            rm.register("md", f"k{i}", base)
+        self.assertTrue(rm.name("k12").endswith(" 11"))
+        self.assertLessEqual(len(rm.name("k12").encode("utf-8")), 200)
 
 
 class TestResolveLinkTarget(unittest.TestCase):
