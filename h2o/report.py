@@ -27,14 +27,35 @@ class Report:
         if self.tag_records:
             out.append("")
             out.append("Tag transforms (before -> after):")
-            for before, after, status in self.tag_records:
-                out.append(f"  {before} -> {after} [{status}]")
+            # dedupe preserving first-seen order, count occurrences
+            seen_records = {}  # (before, after, status) -> count
+            order_records = []
+            for rec in self.tag_records:
+                if rec not in seen_records:
+                    seen_records[rec] = 0
+                    order_records.append(rec)
+                seen_records[rec] += 1
+            for before, after, status in order_records:
+                n = seen_records[(before, after, status)]
+                suffix = f" (×{n})" if n > 1 else ""
+                out.append(f"  {before} -> {after} [{status}]{suffix}")
         if self.tag_warnings:
             out.append("")
-            out.append(f"WARNING — {len(self.tag_warnings)} lossy tag(s) "
-                       "(consider adding to ALIAS map):")
+            # dedupe warnings preserving first-seen order
+            seen_warns = {}  # value -> count
+            order_warns = []
             for w in self.tag_warnings:
-                out.append(f"  ⚠ {w}")
+                if w not in seen_warns:
+                    seen_warns[w] = 0
+                    order_warns.append(w)
+                seen_warns[w] += 1
+            unique_lossy = len(order_warns)
+            out.append(f"WARNING — {unique_lossy} lossy tag(s) "
+                       "(consider adding to ALIAS map):")
+            for w in order_warns:
+                n = seen_warns[w]
+                suffix = f" (×{n})" if n > 1 else ""
+                out.append(f"  ⚠ {w}{suffix}")
         for line in self.notes_lines:
             out.append(line)
         return "\n".join(out)

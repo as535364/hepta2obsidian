@@ -22,5 +22,19 @@ class TestReport(unittest.TestCase):
         self.assertIn("t99&", text)
 
 
+    def test_dedupes_records_and_warnings_with_counts(self):
+        r = Report()
+        r.add_tag_records([("System Design", "System-Design", "dashed")] * 3
+                          + [("C++", "cpp", "map")])
+        r.warn_tags(["資料 & 演算法", "資料 & 演算法"])
+        text = r.render()
+        # one line per unique transform, with a (×N) when repeated
+        self.assertEqual(text.count("System Design -> System-Design"), 1)
+        self.assertIn("(×3)", text)
+        self.assertEqual(text.count("C++ -> cpp"), 1)
+        # warning deduped too
+        self.assertEqual(text.count("資料 & 演算法"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
