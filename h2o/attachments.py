@@ -1,6 +1,7 @@
 """Copy all binary attachments into Attachments/ (SPEC §10)."""
 import os
 import shutil
+import unicodedata
 from .model import MD_FOLDERS
 
 
@@ -22,17 +23,31 @@ def find_binaries(md_root):
     return sorted(found)
 
 
-def copy_binaries(binaries, rename_map, out_dir, dry_run=False):
-    """Register each binary in the 'attach' namespace (basename) and copy it.
-    Returns count copied."""
-    dest_root = os.path.join(out_dir, "Attachments")
-    n = 0
+def attach_key(src, md_root):
+    """Relative-to-md_root NFC posix key, matching what link resolution produces."""
+    rel = os.path.relpath(src, md_root).replace(os.sep, "/")
+    return unicodedata.normalize("NFC", rel)
+
+
+def register_attachments(binaries, md_root, rename_map):
+    """Register every binary in the 'attach' namespace under its relative key,
+    keeping the extension. Deterministic (sorted by src)."""
     for src in sorted(binaries):
         base = os.path.basename(src)
         stem, ext = os.path.splitext(base)
-        new = rename_map.register("attach", src, stem)
+        rename_map.register("attach", attach_key(src, md_root), stem, ext=ext)
+
+
+def copy_attachments(binaries, md_root, rename_map, out_dir, dry_run=False):
+    """Copy each binary into Attachments/<registered name>. Returns count."""
+    dest_root = os.path.join(out_dir, "Attachments")
+    n = 0
+    for src in sorted(binaries):
+        new = rename_map.name(attach_key(src, md_root))
+        if new is None:
+            continue
         if not dry_run:
             os.makedirs(dest_root, exist_ok=True)
-            shutil.copy2(src, os.path.join(dest_root, new + ext))
+            shutil.copy2(src, os.path.join(dest_root, new))
         n += 1
     return n
