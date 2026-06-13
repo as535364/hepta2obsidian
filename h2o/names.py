@@ -5,7 +5,7 @@ import unicodedata
 from urllib.parse import unquote
 
 _ILLEGAL = set('\\/:*?"<>|#^[]')
-_MAX_BYTES = 200
+_MAX_BYTES = 200  # SPEC §5: vault filename cap (UTF-8 bytes)
 _FALLBACK = "Untitled"
 
 
@@ -59,7 +59,9 @@ class RenameMap:
         i = 0
         while candidate.casefold() in taken:
             i += 1
-            candidate = byte_truncate(base) + f" {i}"
+            suffix = f" {i}"
+            room = _MAX_BYTES - len(suffix.encode("utf-8"))
+            candidate = byte_truncate(base, room) + suffix
         taken.add(candidate.casefold())
         self._name[key] = candidate
         return candidate

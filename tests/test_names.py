@@ -69,6 +69,14 @@ class TestRenameMap(unittest.TestCase):
         rm.register("md", "k", "A|B [x]")
         self.assertEqual(rm.name("k"), "A B x")
 
+    def test_collision_suffix_respects_byte_cap(self):
+        rm = RenameMap()
+        long = "超" * 70  # >200 bytes; sanitize caps base to 198 bytes (66 chars)
+        rm.register("md", "k1", long)
+        rm.register("md", "k2", long)  # collision -> suffix; must stay <= 200 bytes
+        self.assertLessEqual(len(rm.name("k2").encode("utf-8")), 200)
+        self.assertTrue(rm.name("k2").endswith(" 1"))
+
 
 class TestResolveLinkTarget(unittest.TestCase):
     def test_urldecode_and_relative(self):
