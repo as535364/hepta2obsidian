@@ -14,7 +14,8 @@ class TestAttachments(unittest.TestCase):
     def _touch(self, rel):
         p = os.path.join(self.root, rel)
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        open(p, "wb").write(b"x")
+        with open(p, "wb") as fh:
+            fh.write(b"x")
 
     def test_finds_card_library_binaries_and_asset_dirs(self):
         self._touch("Card Library/卡.md")
