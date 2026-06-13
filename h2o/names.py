@@ -1,6 +1,8 @@
 """Filename sanitization and the global rename map (SPEC §5)."""
+import posixpath
 import re
 import unicodedata
+from urllib.parse import unquote
 
 _ILLEGAL = set('\\/:*?"<>|#^[]')
 _MAX_BYTES = 200
@@ -27,3 +29,43 @@ def sanitize_filename(name):
     s = byte_truncate(s)
     s = s.strip().strip(".").strip()
     return s or _FALLBACK
+
+
+def resolve_link_target(folder, raw_target):
+    """URL-decode a link target and resolve it relative to `folder` (the linking
+    file's folder, relative to the markdown root). Returns an NFC posix key."""
+    decoded = unquote(raw_target)
+    joined = posixpath.normpath(posixpath.join(folder, decoded))
+    return nfc(joined)
+
+
+class RenameMap:
+    """Global old-key -> new-vault-basename map with per-namespace collision dedupe.
+
+    Determinism: caller MUST register in a stable (sorted) order; the first
+    registration of a base name keeps it, later collisions get ' 1', ' 2', ...
+    """
+
+    def __init__(self):
+        self._name = {}
+        self._taken = {}
+
+    def register(self, namespace, key, desired):
+        if key in self._name:
+            return self._name[key]
+        taken = self._taken.setdefault(namespace, set())
+        base = sanitize_filename(desired)
+        candidate = base
+        i = 0
+        while candidate.casefold() in taken:
+            i += 1
+            candidate = byte_truncate(base) + f" {i}"
+        taken.add(candidate.casefold())
+        self._name[key] = candidate
+        return candidate
+
+    def name(self, key):
+        return self._name.get(key)
+
+    def has(self, key):
+        return key in self._name

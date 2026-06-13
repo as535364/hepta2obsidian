@@ -1,5 +1,6 @@
 import unittest
 from h2o.names import nfc, byte_truncate, sanitize_filename
+from h2o.names import RenameMap, resolve_link_target
 
 
 class TestSanitizeFilename(unittest.TestCase):
@@ -38,6 +39,52 @@ class TestSanitizeFilename(unittest.TestCase):
         nfd = unicodedata.normalize("NFD", "ポインタ")
         self.assertEqual(nfc(nfd), "ポインタ")
         self.assertNotEqual(nfd, "ポインタ")
+
+
+class TestRenameMap(unittest.TestCase):
+    def test_collision_dedupe_deterministic(self):
+        rm = RenameMap()
+        rm.register("md", "k1", "同名卡片")
+        rm.register("md", "k2", "同名卡片")
+        rm.register("md", "k3", "同名卡片")
+        self.assertEqual(rm.name("k1"), "同名卡片")
+        self.assertEqual(rm.name("k2"), "同名卡片 1")
+        self.assertEqual(rm.name("k3"), "同名卡片 2")
+
+    def test_namespaces_independent(self):
+        rm = RenameMap()
+        rm.register("md", "n1", "img")
+        rm.register("attach", "a1", "img")
+        self.assertEqual(rm.name("n1"), "img")
+        self.assertEqual(rm.name("a1"), "img")
+
+    def test_idempotent_register(self):
+        rm = RenameMap()
+        rm.register("md", "k1", "x")
+        rm.register("md", "k1", "x")
+        self.assertEqual(rm.name("k1"), "x")
+
+    def test_register_applies_sanitize(self):
+        rm = RenameMap()
+        rm.register("md", "k", "A|B [x]")
+        self.assertEqual(rm.name("k"), "A B x")
+
+
+class TestResolveLinkTarget(unittest.TestCase):
+    def test_urldecode_and_relative(self):
+        key = resolve_link_target("Journal", "../Card%20Library/%E5%8D%A1.md")
+        self.assertEqual(key, "Card Library/卡.md")
+
+    def test_arrow_decoded(self):
+        key = resolve_link_target("Journal", "../Highlight/a%20%E2%86%92%20b.md")
+        self.assertEqual(key, "Highlight/a → b.md")
+
+    def test_nfc_normalized(self):
+        import unicodedata
+        nfd = unicodedata.normalize("NFD", "ポ")
+        from urllib.parse import quote
+        key = resolve_link_target("Journal", "../Card Library/" + quote(nfd) + ".md")
+        self.assertEqual(key, unicodedata.normalize("NFC", "Card Library/ポ.md"))
 
 
 if __name__ == "__main__":
